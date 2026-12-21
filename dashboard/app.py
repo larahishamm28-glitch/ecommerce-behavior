@@ -20,6 +20,7 @@ st.set_page_config(page_title="E-commerce Shopping Behavior", page_icon="🛍️
 # ------------------------------------------------------------------ data loading
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
+from forecast import daily_sales, forecast, validation_error  # noqa: E402
 from predictor import FEATURES, PurchaseModel, auc_score, prepare_sessions  # noqa: E402
 CANDIDATES = [BASE.parent / "data" / "results", BASE / "results"]
 RESULTS = next((p for p in CANDIDATES if p.exists()), CANDIDATES[0])
@@ -121,7 +122,7 @@ st.caption(f"Filtered view: {share:.1f}% of all product views | {d0} to {d1} | h
            f"{len(sel_cats)} categories | {len(sel_prices)} price ranges.")
 
 tabs = st.tabs(["📈 Overview", "🏷️ Categories & Brands", "⏰ Time & Price",
-                "📦 Products", "🤖 ML Models", "🔮 Predict Purchase", "👥 Customer Segments", "💡 Key Findings"])
+                "📦 Products", "🤖 ML Models", "🔮 Predict Purchase", "👥 Customer Segments", "💡 Key Findings", "📊 Sales Forecast"])
 
 # ------------------------------------------------------------------ 1. overview
 with tabs[0]:
@@ -241,7 +242,7 @@ with tabs[4]:
 # ------------------------------------------------------------------ 5b. prediction
 with tabs[5]:
     st.subheader("🔮 Predict whether a browsing session will end in a purchase")
-    st.markdown("The Random Forest trained with Spark MLlib (notebook 04) was exported, so it can score **new data** here. "
+    st.markdown("This session predictor requires the exported Spark Random Forest. For daily estimates, open **Sales Forecast**. "
                 "Input: what a visitor did *before buying*. Output: the probability that the session ends in a purchase.")
     model = get_model()
     if model is None:
@@ -385,3 +386,37 @@ with tabs[7]:
 st.divider()
 st.caption("Data: REES46 Marketing Platform, 'eCommerce behavior data from multi-category store' (Kaggle, mkechinov). "
            "Processing: Apache Spark / PySpark. Visualisation: Streamlit + Plotly.")
+
+with tabs[8]:
+    st.subheader("Sales forecast")
+    history = daily_sales(c, d0, d1)
+    if len(history) < 14:
+        st.info("Select at least 14 calendar days to forecast sales.")
+    else:
+        days = st.slider("Days to forecast", 1, 7, 7)
+        future = forecast(history, days)
+        st.caption(f"Estimates for {future.index[0]:%d %b %Y} through {future.index[-1]:%d %b %Y} "
+                   "use the last two matching weekdays in the filtered sample. "
+                   "Dates without matching events count as zero. Promotions and holidays are excluded from the model.")
+        left, right = st.columns(2)
+        left.metric("Expected purchases", f"{future.purchases.sum():,.0f}")
+        right.metric("Expected revenue", f"{future.revenue.sum():,.2f}")
+        metric = st.radio("Chart metric", ["purchases", "revenue"], horizontal=True)
+        chart = go.Figure()
+        chart.add_scatter(x=history.index, y=history[metric], name="Observed", mode="lines+markers")
+        chart.add_scatter(x=future.index, y=future[metric], name="Forecast",
+                          mode="lines+markers", line=dict(dash="dot"))
+        chart.update_layout(yaxis_title=metric.title(), hovermode="x unified")
+        st.plotly_chart(chart, width="stretch")
+        error = validation_error(history)
+        if error is None:
+            st.caption("Select at least 21 days to check accuracy on the final week.")
+        else:
+            st.caption(f"With the last seven days held out, the forecast missed by an average of "
+                       f"{error.purchases:,.1f} purchases and {error.revenue:,.2f} in revenue per day "
+                       "(mean absolute error).")
+        table = future.round(2).reset_index()
+        table["date"] = table["date"].dt.date
+        st.dataframe(table, hide_index=True, width="stretch")
+        st.download_button("Download sales forecast", table.to_csv(index=False),
+                           "sales_forecast.csv", mime="text/csv")
