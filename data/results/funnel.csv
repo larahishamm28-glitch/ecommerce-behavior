@@ -1,0 +1,4 @@
+event_type,events,users,sessions,users_pct_of_views,sessions_pct_of_views
+view,8140485,604703,1851703,100.0,100.0
+cart,181314,67756,115618,11.2,6.24
+purchase,150603,69886,127737,11.56,6.9

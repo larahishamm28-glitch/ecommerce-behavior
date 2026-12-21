@@ -1,0 +1,21 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+
+# Large original datasets
+data/raw/
+
+# Large Parquet files
+data/parquet/*.parquet
+
+# Keep the small test dataset
+!data/parquet/test_small.parquet
+
+# Large project archives and demo videos
+Bigdata project.zip
+Dashboard Demo.mp4
