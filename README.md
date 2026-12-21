@@ -48,6 +48,19 @@ Run the notebooks **in order, each from top to bottom** (Jupyter or VS Code, fro
 | `03_eda` | Spark SQL aggregations (funnel, categories, brands, time, price, products) | `data/results/*.csv` |
 | `04_machine_learning` | Purchase prediction (Logistic Regression, Random Forest) and K-Means segmentation | `data/results/*.csv` |
 
+## Forecast purchases and revenue
+Open **Sales Forecast** in the dashboard. The included data supports this tab without
+Spark, raw downloads or an exported model. Select at least 14 days, adjust the sidebar
+filters, and choose a horizon of 1–7 days after the selected end date. Download the daily
+estimates as CSV. Fractional purchases represent expected counts.
+
+Each forecast averages the two previous matching weekdays. With at least 21 days,
+the dashboard also withholds the final week and reports mean absolute error per day.
+These estimates describe the October 2019 sample and assume weekly patterns continue.
+The separate **Predict Purchase** tab needs the exported session model.
+
+Run the forecast tests with `python -m unittest discover -s tests`.
+
 ## Running the dashboard
 From the project root:
 ```
